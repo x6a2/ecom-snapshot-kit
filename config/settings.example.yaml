@@ -1,0 +1,26 @@
+# 全局配置模板
+#
+# 用法：复制为同目录下的 settings.yaml 再改。
+# 没有 settings.yaml 时程序按下面这些默认值跑。
+
+new_item_days: 7            # first_seen 距今 <= N 天算「新品」
+
+my_shops:                   # 白名单：命中的店铺整行高亮，顶栏显示「我的最好排名」
+  # - {platform: example, name: "我的店名", shop_id: ""}
+
+batch:                      # 采集护栏
+  max_keywords_per_platform: 20
+  min_delay_sec: 3          # 页与页之间随机停多少秒（下限）
+  max_delay_sec: 8          # 上限
+  max_batch_minutes: 30     # 一整批最长跑多久
+  retry_per_page: 1         # 单页失败重试几次
+
+filter:                     # 价格区间：默认关闭，按品类临时开
+  price_filter_on: false
+  price_min: null
+  price_max: null
+  exclude_ads: true         # 广告位默认剔除（但仍会入库，只是不占名次）
+
+server:
+  host: 127.0.0.1           # 只监听本机
+  port: 8787

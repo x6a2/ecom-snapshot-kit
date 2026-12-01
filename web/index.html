@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>检索页快照</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --ink: #1b1f27;
+    --muted: #6b7280;
+    --line: #e2e5ea;
+    --accent: #2f6feb;
+    --mine: #fff6d6;
+    --mine-line: #e8c65a;
+    --new: #d93025;
+    --ad: #f0f1f3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 13px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    padding: 10px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  }
+  h1 { font-size: 15px; margin: 0 8px 0 0; font-weight: 700; letter-spacing: .3px; }
+  .grow { flex: 1 1 auto; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #c7ccd3; margin-right: 5px; vertical-align: 1px; }
+  .dot.on { background: #1e9e5a; }
+  .dot.off { background: #d93025; }
+  label.chk { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; white-space: nowrap; }
+  input[type=number] { width: 74px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; }
+  select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; max-width: 220px; }
+  button {
+    padding: 5px 12px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 6px; font: inherit; cursor: pointer;
+  }
+  button:hover { border-color: #b9bfc8; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .top-bar { display: flex; gap: 18px; align-items: center; padding: 8px 18px; background: #fffdf2; border-bottom: 1px solid var(--mine-line); font-size: 12px; }
+  .top-bar[hidden] { display: none; }
+
+  .tabs { display: inline-flex; border: 1px solid #dcdcd4; border-radius: 8px; overflow: hidden; }
+  .tab { border: 0; border-radius: 0; background: #fff; color: #555; padding: 5px 12px; font-size: 12.5px; }
+  .tab + .tab { border-left: 1px solid #e6e6de; }
+  .tab.on { background: #1f5eff; color: #fff; }
+  .dl { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 0 4px;
+        border-radius: 4px; white-space: nowrap; }
+  .dl.up { color: #0a7d33; background: #e9f7ee; }
+  .dl.down { color: #b3261e; background: #fdecea; }
+  .dl.newin { color: #1f5eff; background: #eaf0ff; }
+  .dl.out { color: #8a6a1e; background: #fdf3e0; }
+  .item.dropped .title a { color: #9a9a92; text-decoration: line-through; }
+  .item.dropped .price, .item.dropped .sales { color: #b0b0a8; }
+  .new-head { padding: 10px 18px 0; font-size: 12px; color: #667; }
+  .new-list { margin: 8px 18px 18px; background: #fff; border: 1px solid #e6e6de; border-radius: 10px; overflow: hidden; }
+  .new-row { display: grid; grid-template-columns: 64px 1fr 90px 150px 130px; gap: 10px; align-items: center;
+             padding: 7px 12px; border-top: 1px solid #f0f0ea; font-size: 12.5px; }
+  .new-row:first-child { border-top: 0; }
+  .new-row .q { color: #1f5eff; }
+  .new-row .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .new-row .tt a { color: inherit; }
+  .new-row .pp { text-align: right; font-variant-numeric: tabular-nums; }
+  .top-bar b { font-weight: 700; }
+
+  .grab { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 18px; font-size: 12px; }
+  .grab[hidden] { display: none; }
+  .grab-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+  .grab textarea { flex: 1 1 420px; min-height: 44px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; resize: vertical; }
+  .grab .plats { display: flex; gap: 12px; }
+
+  main { padding: 14px 18px 40px; }
+  .cols { display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; padding-bottom: 6px; }
+  .col { flex: 1 1 420px; min-width: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .col.compact { flex: 0 1 340px; background: #fbfbfc; }
+  .col-head { padding: 9px 12px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 8px; }
+  .col-head .name { font-weight: 700; font-size: 13px; }
+  .col-head .stat { color: var(--muted); font-size: 12px; margin-left: auto; text-align: right; }
+  .col.compact .wait { padding: 22px 14px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+  .shop { border-bottom: 1px solid var(--line); }
+  .shop.mine { background: var(--mine); }
+  .shop-row { padding: 6px 12px; display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .shop-row:hover { background: rgba(47,111,235,.05); }
+  .shop.mine .shop-row:hover { background: rgba(232,198,90,.25); }
+  .caret { width: 10px; color: var(--muted); font-size: 10px; transition: transform .12s; }
+  .shop.open .caret { transform: rotate(90deg); }
+  .shop-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { font-size: 11px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); background: #fff; white-space: nowrap; }
+  .tag.mine { border-color: var(--mine-line); background: #fff; color: #8a6d00; font-weight: 600; }
+  .tag.new { border-color: #f3c4c0; color: var(--new); }
+  .shop-count { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .items { display: none; padding: 0 0 6px; }
+  .shop.open .items { display: block; }
+  .item { display: flex; gap: 8px; padding: 4px 12px 4px 30px; align-items: baseline; }
+  .item:hover { background: rgba(47,111,235,.04); }
+  .rank { min-width: 34px; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+  .rank.top { color: var(--accent); font-weight: 700; }
+  .rank.ad-r { color: #b08a4a; border: 1px solid #e6d5b8; border-radius: 3px; padding: 0 3px; font-size: 11px; }
+  .title { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .title a { color: inherit; text-decoration: none; }
+  .title a:hover { color: var(--accent); text-decoration: underline; }
+  .price { font-variant-numeric: tabular-nums; color: #b12704; min-width: 56px; text-align: right; }
+  .sales { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 78px; text-align: right; font-size: 12px; }
+  .item.ad { background: var(--ad); }
+  .item.ad .title { color: var(--muted); }
+  .empty { padding: 26px 14px; text-align: center; color: var(--muted); }
+  body.shops-view #keyword, body.shops-view .chk,
+  body.shops-view #priceMin, body.shops-view #priceMax { display: none; }
+  .shop-filters { display: flex; gap: 12px; align-items: center; padding: 10px 18px; flex-wrap: wrap;
+                  font-size: 12px; color: #556; }
+  .shop-filters input[type=number] { width: 58px; }
+  .shop-wrap { margin: 0 18px 18px; background: #fff; border: 1px solid #e6e6de; border-radius: 10px; overflow: hidden; }
+  .shop-wrap + .shop-wrap { margin-top: 14px; }
+  .shop-cap { display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; background: #fafaf6;
+              border-bottom: 1px solid #eeece4; font-size: 12.5px; }
+  .shop-cap b { font-weight: 700; }
+  .shop-grid { display: grid; grid-template-columns: minmax(220px, 1.5fr) 92px 84px 84px 84px 74px 96px 150px;
+               gap: 8px; align-items: center; }
+  .shop-grid.head { padding: 7px 12px; font-size: 11.5px; color: #667; border-bottom: 1px solid #f0f0ea; }
+  .shop-grid.row { padding: 7px 12px; font-size: 12.5px; border-top: 1px solid #f5f5f0; }
+  .shop-grid.row:hover { background: #fcfcfa; }
+  .shop-grid.row.mine { background: #fffdf2; }
+  .shop-grid .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .shop-grid .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill { font-size: 11px; padding: 1px 6px; border-radius: 9px; border: 1px solid #ddd; color: #555; background: #f7f7f4; }
+  .pill.watched { color: #0a7d33; border-color: #bfe6c9; background: #e9f7ee; }
+  .pill.ignored { color: #8a8a80; border-color: #e2e2da; background: #f4f4f0; }
+  .pill.candidate { color: #1f5eff; border-color: #cfdcff; background: #eef3ff; }
+  .pill.mine { color: #8a6a1e; border-color: #ecd9a8; background: #fdf3e0; }
+  .shop-grid .act { display: flex; gap: 6px; justify-content: flex-end; }
+  .shop-grid .act button { padding: 2px 8px; font-size: 11.5px; border-radius: 5px; }
+  .hint { padding: 10px 12px; color: var(--muted); font-size: 12px; border-top: 1px dashed var(--line); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>检索页快照</h1>
+  <span class="tabs">
+    <button class="tab on" data-view="search">搜索视图</button>
+    <button class="tab" data-view="new">新品</button>
+    <button class="tab" data-view="shops">店铺</button>
+  </span>
+  <label class="meta" title="本地服务状态"><span id="svc" class="dot"></span><span id="svcText">检查中</span></label>
+  <select id="keyword" title="关键词"></select>
+  <label class="chk"><input type="checkbox" id="priceOn"> 价格区间</label>
+  <input type="number" id="priceMin" placeholder="最低" disabled>
+  <span class="meta">–</span>
+  <input type="number" id="priceMax" placeholder="最高" disabled>
+  <label class="chk"><input type="checkbox" id="showAds"> 显示广告</label>
+  <button id="grabBtn" class="primary">抓取</button>
+  <button id="refresh">刷新</button>
+  <span class="grow"></span>
+  <span class="meta" id="lastCapture">上次抓取：—</span>
+</header>
+
+<div class="top-bar" id="mineBar" hidden>
+  <b>我的最好排名：</b><span id="mineBest">—</span>
+</div>
+
+<section class="grab" id="grab" hidden>
+  <div class="grab-row">
+    <b>抓取</b>
+    <span class="meta">交给扩展在你自己的浏览器里跑（页间随机 3–8 秒，别关它开的标签页）。扩展没装/没开时这里点了不会动。</span>
+  </div>
+  <div class="grab-row">
+    <span class="meta">平台</span>
+    <span class="plats" id="grabPlatforms"></span>
+  </div>
+  <div class="grab-row">
+    <span class="meta">关键词</span>
+    <textarea id="grabWords" placeholder="一行一个，或用逗号分隔"></textarea>
+  </div>
+  <div class="grab-row">
+    <button id="grabGo" class="primary">开始抓取</button>
+    <span id="grabMsg" class="meta"></span>
+  </div>
+</section>
+
+<main>
+  <div id="newView" hidden>
+    <div class="new-head" id="newHead"></div>
+    <div class="new-list" id="newList"></div>
+  </div>
+  <div id="shopView" hidden>
+    <div class="shop-filters">
+      <span>时间窗</span>
+      <select id="shopDays">
+        <option value="7">近 7 天（候选口径）</option>
+        <option value="30" selected>近 30 天</option>
+        <option value="90">近 90 天</option>
+        <option value="0">全部</option>
+      </select>
+      <span>上榜 ≥</span><input type="number" id="shopMin" min="0" value="0">
+      <span>最好排名 ≤</span><input type="number" id="shopMaxRank" min="0" value="0">
+      <label class="chk"><input type="checkbox" id="shopWatched"> 只看监控中</label>
+      <label class="chk"><input type="checkbox" id="shopNew"> 只看有新品</label>
+      <button id="shopRefresh">重算候选</button>
+      <span class="meta" id="shopMsg"></span>
+    </div>
+    <div id="shopTables"></div>
+  </div>
+  <div class="cols" id="cols"></div>
+</main>
+
+<script>
+const API = "";
+let DATA = null;
+let keywordList = [];
+
+const $ = (id) => document.getElementById(id);
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+function fmtPrice(p) {
+  return p == null ? "—" : "¥" + (Math.round(p * 100) / 100);
+}
+function fmtSales(row) {
+  return row.sales_text || (row.sales_value ? row.sales_value.toLocaleString() : "—");
+}
+function fmtAgo(days) {
+  if (days == null) return "—";
+  if (days < 1 / 24) return "刚刚";
+  if (days < 1) return Math.round(days * 24) + " 小时前";
+  return Math.round(days) + " 天前";
+}
+
+async function ping() {
+  try {
+    const r = await fetch(API + "/api/health");
+    const ok = r.ok;
+    $("svc").className = "dot " + (ok ? "on" : "off");
+    $("svcText").textContent = ok ? "服务在线" : "服务异常";
+  } catch (e) {
+    $("svc").className = "dot off";
+    $("svcText").textContent = "服务未启动";
+  }
+}
+
+function query() {
+  const p = new URLSearchParams();
+  p.set("keyword", $("keyword").value || "");
+  p.set("include_ads", $("showAds").checked ? "1" : "0");
+  if ($("priceOn").checked) {
+    p.set("price_on", "1");
+    if ($("priceMin").value) p.set("price_min", $("priceMin").value);
+    if ($("priceMax").value) p.set("price_max", $("priceMax").value);
+  }
+  return p.toString();
+}
+
+async function load() {
+  const kw = $("keyword").value;
+  if (!kw) { renderNoData(); return; }
+  try {
+    const r = await fetch(API + "/api/search?" + query());
+    const data = await r.json();
+    if (!r.ok) { alert(data.detail || "查询失败"); return; }
+    DATA = data;
+    renderKeywords(data.keywords || []);
+    render(data);
+    if (kw !== markedKeyword) {
+      markedKeyword = kw;
+      markViewed(kw);   // 记基线放在取数之后：本次看到的仍按「上次查看」算
+    }
+  } catch (e) {
+    alert("连不上本地服务：请先运行 start.bat");
+  }
+}
+
+function renderKeywords(list) {
+  const sel = $("keyword");
+  const prev = sel.value;
+  keywordList = list;
+  sel.innerHTML = list.map((k) =>
+    `<option value="${esc(k.query)}">${esc(k.query)}（${k.platforms} 个平台 · ${fmtAgo(daysOf(k.last_at))}）</option>`
+  ).join("") || `<option value="">（还没有数据）</option>`;
+  if (prev && list.some((k) => k.query === prev)) sel.value = prev;
+  else if (list.length) sel.value = list[0].query;
+}
+
+function daysOf(iso) {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  if (isNaN(t)) return null;
+  return (Date.now() - t) / 86400000;
+}
+
+function render(data) {
+  $("lastCapture").textContent = "上次抓取：" + fmtAgo(data.days_ago);
+  renderMine(data);
+  const cols = $("cols");
+  const filled = data.columns.filter((c) => c.run_id);
+  if (!filled.length) { renderNoData(); return; }
+
+  cols.innerHTML = data.columns.map((c) => {
+    if (!c.run_id) {
+      return `<section class="col${data.columns.indexOf(c) ? " compact" : ""}">
+        <div class="col-head"><span class="name">${esc(c.name)}</span>
+          <span class="stat">暂无数据</span></div>
+        <div class="wait">这个平台还没有「${esc(data.keyword)}」的快照。<br>
+          打开 ${esc(c.name)} 搜这个词并按销量排序，点扩展的「开始抓取」即可。</div>
+      </section>`;
+    }
+    const shops = c.shops.map((x) => shopHtml(x, !!c.prev_run_id)).join("");
+    const notes = [];
+    if (c.ads_hidden) notes.push(`已隐藏 ${c.ads_hidden} 条广告`);
+    if (data.include_ads && c.ads_total) notes.push(`含广告 ${c.ads_total} 条`);
+    if (c.price_hidden) notes.push(`价格区间过滤 ${c.price_hidden} 条`);
+    if (c.prev_run_id) {
+      const d = c.delta || {};
+      const bits = [];
+      if (d.up) bits.push(`升 ${d.up}`);
+      if (d.down) bits.push(`降 ${d.down}`);
+      if (d.new_in) bits.push(`新进 ${d.new_in}`);
+      if (d.out) bits.push(`掉出 ${d.out}`);
+      notes.push(`对比上次（${fmtAgo(c.prev_ago_days)}前）${bits.length ? " " + bits.join(" ") : " 无变化"}`);
+    }
+    if (data.include_ads && c.total) notes.push("含广告");
+    return `<section class="col${data.columns.indexOf(c) ? " compact" : ""}">
+      <div class="col-head">
+        <span class="name">${esc(c.name)}</span>
+        <span class="stat">${c.shops.length} 家店 / ${c.total} 条<br>${fmtAgo(daysOf(c.finished_at))}</span>
+      </div>
+      ${shops || `<div class="empty">该快照没有可用商品</div>`}
+      ${notes.length ? `<div class="hint">${notes.join(" · ")}</div>` : ""}
+    </section>`;
+  }).join("");
+
+  // 默认展开每列排第一的店铺，省一次点击；?expand=all 全展开（截图/排查用）
+  const expandAll = new URLSearchParams(location.search).get("expand") === "all";
+  cols.querySelectorAll(".col").forEach((col) => {
+    if (expandAll) { col.querySelectorAll(".shop").forEach((x) => x.classList.add("open")); return; }
+    const first = col.querySelector(".shop");
+    if (first) first.classList.add("open");
+  });
+}
+
+function shopHtml(s, hasPrev) {
+  const tags = [];
+  if (s.is_mine) tags.push(`<span class="tag mine">我的店</span>`);
+  if (s.is_candidate) tags.push(`<span class="tag">候选</span>`);
+  const newCount = s.items.filter((i) => i.is_new).length;
+  if (newCount) tags.push(`<span class="tag new">新 ${newCount}</span>`);
+  const items = s.items.map((i) => {
+    const cls = "item" + (i.is_ad ? " ad" : "") + (i.dropped ? " dropped" : "");
+    let badge = "";
+    if (i.dropped) badge = `<span class="dl out">掉出</span>`;
+    else if (i.is_ad) badge = "";
+    else if (!hasPrev) badge = "";
+    else if (i.delta === null || i.delta === undefined) badge = i.prev_rank ? "" : `<span class="dl newin">新进</span>`;
+    else if (i.delta > 0) badge = `<span class="dl up">↑${i.delta}</span>`;
+    else if (i.delta < 0) badge = `<span class="dl down">↓${-i.delta}</span>`;
+    const url = i.url || "#";
+    const rankCls = i.rank ? (i.rank <= 3 ? "rank top" : "rank") : "rank ad-r";
+    const rankText = i.dropped ? `#${i.prev_rank}→` : i.rank ? `#${i.rank}` : "广告";
+    return `<div class="${cls}">
+      <span class="${rankCls}">${rankText}</span>
+      ${badge}
+      <span class="title"><a href="${esc(url)}" target="_blank" rel="noreferrer" title="${esc(i.title)}">${esc(i.title)}</a></span>
+      <span class="price">${fmtPrice(i.price)}</span>
+      <span class="sales">${esc(fmtSales(i))}</span>
+    </div>`;
+  }).join("");
+  return `<div class="shop${s.is_mine ? " mine" : ""}">
+    <div class="shop-row" data-shop="${esc(s.shop_name)}">
+      <span class="caret">▶</span>
+      <span class="shop-name">${esc(s.shop_name)}</span>
+      ${tags.join("")}
+      <span class="shop-count">${s.count
+        ? `${s.best_rank ? `最好 #${s.best_rank}` : "仅广告"} · ${s.count} 条`
+        : `掉出 ${s.out_count} 条`}</span>
+    </div>
+    <div class="items">${items}</div>
+  </div>`;
+}
+
+function renderMine(data) {
+  const bar = $("mineBar");
+  const mine = [];
+  data.columns.forEach((c) => {
+    c.shops.filter((s) => s.is_mine).forEach((s) => {
+      mine.push(`<b>${esc(c.name)}</b> ${s.best_rank ? `#${s.best_rank}` : "仅广告"}（${s.count} 条）`);
+    });
+  });
+  if (!mine.length) { bar.hidden = true; return; }
+  bar.hidden = false;
+  $("mineBest").innerHTML = mine.join("　|　");
+}
+
+function renderNoData() {
+  $("cols").innerHTML = `<div class="empty" style="flex:1">
+    还没有任何快照。先在扩展里勾平台、填关键词，点「开始抓取」。</div>`;
+}
+
+// ------------------------------------------------ 抓取面板（投请求给扩展）
+let platformsCache = null;
+let watchTimer = null;
+
+async function openGrab() {
+  const panel = $("grab");
+  if (!panel.hidden) { panel.hidden = true; return; }
+  panel.hidden = false;
+  if (!platformsCache) {
+    try {
+      const r = await fetch(API + "/api/platforms");
+      platformsCache = (await r.json()).platforms || [];
+    } catch (e) {
+      platformsCache = [];
+    }
+    $("grabPlatforms").innerHTML = platformsCache.length
+      ? platformsCache.map((p, i) =>
+          `<label class="chk"><input type="checkbox" class="gp" value="${esc(p.code)}"${i === 0 ? " checked" : ""}> ${esc(p.name)}</label>`
+        ).join("")
+      : `<span class="meta">服务没开，取不到平台</span>`;
+  }
+  if (!$("grabWords").value.trim()) $("grabWords").value = $("keyword").value || "";
+}
+
+async function startGrab() {
+  const platforms = [...document.querySelectorAll(".gp:checked")].map((el) => el.value);
+  const keywords = $("grabWords").value.split(/[\n,，;；]+/).map((s) => s.trim()).filter(Boolean);
+  const msg = $("grabMsg");
+  if (!platforms.length) { msg.textContent = "先选一个平台"; return; }
+  if (!keywords.length) { msg.textContent = "填一个关键词"; return; }
+  $("grabGo").disabled = true;
+  try {
+    const r = await fetch(API + "/api/capture-request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ platforms, keywords }),
+    });
+    const data = await r.json();
+    if (!r.ok) { msg.textContent = data.detail || "提交失败"; return; }
+    msg.textContent = "已排队，等扩展接单（一般 30 秒内）…";
+    watchQueue();
+  } catch (e) {
+    msg.textContent = "连不上本地服务，先运行 start.bat";
+  } finally {
+    $("grabGo").disabled = false;
+  }
+}
+
+function watchQueue() {
+  const msg = $("grabMsg");
+  const started = Date.now();
+  clearInterval(watchTimer);
+  watchTimer = setInterval(async () => {
+    let q = null;
+    try {
+      q = (await (await fetch(API + "/api/capture-queue")).json()).pending;
+    } catch (e) { /* 服务短暂忙，下轮再看 */ }
+    if (q && q.status === "running") {
+      msg.textContent = `扩展已接单：${q.keywords.length} 个词 × ${q.platforms.length} 个平台，跑完自动刷新…`;
+    } else if (q && q.status === "rejected") {
+      msg.textContent = `没跑起来：${q.error || "原因未知"}`;
+      clearInterval(watchTimer);
+    } else if (!q) {
+      msg.textContent = "这批抓完了，已刷新";
+      clearInterval(watchTimer);
+      await load();
+    }
+    if (Date.now() - started > 30 * 60 * 1000) {
+      clearInterval(watchTimer);
+      msg.textContent = "等了 30 分钟还没结束，先停止跟踪";
+    }
+  }, 4000);
+}
+
+// 店铺行展开/收起
+$("cols").addEventListener("click", (e) => {
+  const row = e.target.closest(".shop-row");
+  if (!row) return;
+  row.parentElement.classList.toggle("open");
+});
+
+let timer = null;
+function schedule() {
+  clearTimeout(timer);
+  timer = setTimeout(load, 250);
+}
+
+$("keyword").addEventListener("change", load);
+$("grabBtn").addEventListener("click", openGrab);
+$("grabGo").addEventListener("click", startGrab);
+$("showAds").addEventListener("change", load);
+$("priceOn").addEventListener("change", () => {
+  const on = $("priceOn").checked;
+  $("priceMin").disabled = !on;
+  $("priceMax").disabled = !on;
+  load();
+});
+$("priceMin").addEventListener("input", schedule);
+$("priceMax").addEventListener("input", schedule);
+$("refresh").addEventListener("click", load);
+
+// ── 视图切换：搜索 / 新品 ───────────────────────────────
+let VIEW = "search";
+let markedKeyword = null;
+
+function setView(v) {
+  VIEW = v;
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+  const isNew = v === "new";
+  const isShops = v === "shops";
+  $("newView").hidden = !isNew;
+  $("shopView").hidden = !isShops;
+  $("cols").hidden = isNew || isShops;
+  document.body.classList.toggle("shops-view", isShops);
+  if (isNew) loadNew();
+  else if (isShops) loadShops();
+  else load();
+}
+
+async function markViewed(keyword) {
+  try {
+    await fetch(API + "/api/viewed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ keyword }),
+    });
+  } catch (e) { /* 记不上不影响看数据 */ }
+}
+
+function fmtTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "—";
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+async function loadNew() {
+  const list = $("newList");
+  list.innerHTML = `<div class="new-row"><span></span><span class="tt">加载中…</span></div>`;
+  try {
+    const r = await fetch(API + "/api/new-items");
+    const data = await r.json();
+    if (!r.ok) { list.textContent = data.detail || "查询失败"; return; }
+    const rows = [];
+    data.columns.forEach((c) => {
+      c.items.forEach((i) => rows.push({ ...i, platform: c.name }));
+    });
+    $("newHead").innerHTML = data.total
+      ? `自 <b>${fmtTime(data.since)}</b> 以来第一次见到的商品，共 <b>${data.total}</b> 条
+         （按首见时间倒序）。离开这个页面后再回来，只显示更新的。`
+      : `自 ${fmtTime(data.since)} 以来没有首见的新商品。抓一轮新数据再来看。`;
+    list.innerHTML = rows.length
+      ? rows.map((i) => `<div class="new-row">
+          <span class="q">${esc(i.platform)} · #${i.rank || "—"}</span>
+          <span class="tt"><a href="${esc(i.url || "#")}" target="_blank" rel="noreferrer"
+             title="${esc(i.title)}">${esc(i.title)}</a></span>
+          <span class="pp">${fmtPrice(i.price)}</span>
+          <span class="tt">${esc(i.shop_name || "（未识别店铺）")}</span>
+          <span class="pp">${esc(i.query)} · ${fmtAgo(i.age_days)}</span>
+        </div>`).join("")
+      : "";
+    // 看过就算读过：下次打开只显示更晚的
+    await markViewed("__new_items__");
+  } catch (e) {
+    list.textContent = "连不上本地服务：请先运行 start.bat";
+  }
+}
+
+// ── 店铺视图 ─────────────────────────────────────────────
+function shopQuery() {
+  const q = new URLSearchParams();
+  q.set("days", $("shopDays").value);
+  q.set("min_count", $("shopMin").value || "0");
+  q.set("max_rank", $("shopMaxRank").value || "0");
+  q.set("watched", $("shopWatched").checked ? "1" : "0");
+  q.set("new_only", $("shopNew").checked ? "1" : "0");
+  return q.toString();
+}
+
+async function loadShops() {
+  const box = $("shopTables");
+  box.innerHTML = `<div class="empty">加载中…</div>`;
+  try {
+    const r = await fetch(API + "/api/shops?" + shopQuery());
+    const data = await r.json();
+    if (!r.ok) { box.innerHTML = `<div class="empty">${esc(data.detail || "查询失败")}</div>`; return; }
+    renderShopTables(data);
+  } catch (e) {
+    box.innerHTML = `<div class="empty">连不上本地服务：请先运行 start.bat</div>`;
+  }
+}
+
+function renderShopTables(data) {
+  const box = $("shopTables");
+  const cols = data.columns.filter((c) => c.count);
+  if (!cols.length) {
+    box.innerHTML = `<div class="empty">这个时间窗里没有符合条件的店铺。抓几轮数据，或放宽筛选。</div>`;
+    return;
+  }
+  box.innerHTML = data.columns.map((c) => {
+    const head = `<div class="shop-grid head">
+      <span>店铺</span><span class="num">上榜商品</span><span class="num">最好排名</span>
+      <span class="num">平均排名</span><span class="num">店铺分</span><span class="num">新品</span>
+      <span>状态</span><span class="num">操作</span></div>`;
+    const rows = c.shops.map((s) => {
+      const tags = [];
+      if (s.is_mine) tags.push(`<span class="pill mine">我的店</span>`);
+      const pill = s.status
+        ? `<span class="pill ${esc(s.status)}">${esc(s.status_label)}</span>`
+        : `<span class="pill">未标记</span>`;
+      return `<div class="shop-grid row${s.is_mine ? " mine" : ""}">
+        <span class="nm" title="${esc(s.shop_name)}">${esc(s.shop_name)} ${tags.join(" ")}</span>
+        <span class="num">${s.item_count}</span>
+        <span class="num">${s.best_rank ? "#" + s.best_rank : "—"}</span>
+        <span class="num">${s.avg_rank != null ? s.avg_rank.toFixed(1) : "—"}</span>
+        <span class="num"><b>${s.score != null ? s.score : "—"}</b></span>
+        <span class="num">${s.new_count || ""}</span>
+        <span>${pill}</span>
+        <span class="act">
+          <button data-act="${s.status === "watched" ? "candidate" : "watched"}"
+                  data-plat="${esc(s.platform)}" data-shop="${esc(s.shop_name)}">${s.status === "watched" ? "取消监控" : "监控"}</button>
+          <button data-act="${s.status === "ignored" ? "candidate" : "ignored"}"
+                  data-plat="${esc(s.platform)}" data-shop="${esc(s.shop_name)}">${s.status === "ignored" ? "恢复" : "忽略"}</button>
+        </span>
+      </div>`;
+    }).join("");
+    return `<div class="shop-wrap">
+      <div class="shop-cap"><b>${esc(c.name)}</b>
+        <span class="meta">${c.count} 家店 · 店铺分基准名次 ${c.base_rank}
+        （该平台一页 ${c.base_rank - 1} 条，所以基准是 ${c.base_rank}）</span></div>
+      ${head}${rows}</div>`;
+  }).join("");
+}
+
+async function setShopStatus(platform, shopName, status) {
+  const msg = $("shopMsg");
+  msg.textContent = "保存中…";
+  try {
+    const r = await fetch(API + "/api/shops/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ platform, shop_name: shopName, status }),
+    });
+    const data = await r.json();
+    if (!r.ok) { msg.textContent = "没保存成功：" + (data.detail || r.status); return; }
+    msg.textContent = `${shopName} → ${data.status_label}`;
+    await loadShops();
+  } catch (e) {
+    msg.textContent = "连不上本地服务";
+  }
+}
+
+$("shopDays").addEventListener("change", loadShops);
+$("shopWatched").addEventListener("change", loadShops);
+$("shopNew").addEventListener("change", loadShops);
+$("shopMin").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(loadShops, 300); });
+$("shopMaxRank").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(loadShops, 300); });
+$("shopRefresh").addEventListener("click", async () => {
+  const msg = $("shopMsg");
+  msg.textContent = "重算候选…";
+  try {
+    const r = await fetch(API + "/api/shops/refresh", { method: "POST" });
+    const data = await r.json();
+    if (!r.ok) { msg.textContent = "重算失败：" + (data.detail || r.status); return; }
+    msg.textContent = `共 ${data.shops} 家店 / 候选 ${data.candidates} 家（新晋级 ${data.promoted}）`;
+    await loadShops();
+  } catch (e) { msg.textContent = "连不上本地服务"; }
+});
+
+$("shopTables").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-plat]");
+  if (!btn) return;
+  setShopStatus(btn.dataset.plat, btn.dataset.shop, btn.dataset.act);
+});
+
+document.querySelectorAll(".tab").forEach((b) => {
+  b.addEventListener("click", () => setView(b.dataset.view));
+});
+
+// 首屏：先探服务，再拉关键词
+(async function boot() {
+  await ping();
+  try {
+    const r = await fetch(API + "/api/search?keyword=");
+    const data = await r.json();
+    renderKeywords(data.keywords || []);
+    const qs = new URLSearchParams(location.search);
+    if (qs.get("view") === "new") { await setView("new"); return; }
+    if (qs.get("view") === "shops") { await setView("shops"); return; }
+    const wantKw = qs.get("kw");
+    if (wantKw && keywordList.some((k) => k.query === wantKw)) $("keyword").value = wantKw;
+    if ($("keyword").value) await load();
+    else renderNoData();
+  } catch (e) {
+    renderNoData();
+  }
+  setInterval(ping, 15000);
+})();
+</script>
+</body>
+</html>

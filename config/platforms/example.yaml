@@ -1,0 +1,90 @@
+# 平台配置模板（假平台，字段说明用）
+#
+# 用法：
+#   1. 复制这份文件，改个名字，例如 config/platforms/mysite.yaml
+#   2. 文件名（不含 .yaml）就是平台代码 code；下面 code 字段要与之一致
+#   3. 全部填好、enabled 改成 true，重启服务即生效
+#   4. 代码里没有任何平台相关的硬编码，加平台 = 加一个 yaml
+#
+# 注意：本文件里的域名、选择器都是**占位符**，不对应任何真实网站。
+# 真要接一个平台，按下面每个字段的说明去对应页面上找。
+
+code: example                    # 平台代码（英文小写）；一般等于文件名
+name: 示例平台                    # 界面上显示的名字，随便写
+enabled: false                   # 改成 true 才参与抓取和展示
+
+search:
+  # 搜索页 URL 模板。{kw} = URL 编码后的关键词，{page} = 页码（从 1 开始）
+  url_template: "https://www.shop.example.test/search?q={kw}&page={page}"
+  max_pages: 1                   # 抓几页（一般 1）
+  page_size: 48                  # 这一页大概有多少条卡片（用来算店铺分基准，宁大勿小）
+  take: null                     # null = 整页都要；写数字 = 只取前 N 条
+
+# 如果「按销量排序」不是 URL 参数，而是要点一个按钮，就填这里：
+#   sort_click: 按钮的 CSS 选择器（优先）
+#   sort_text:  按钮上的文字（找不到选择器时的兜底，写页面上那两个字）
+sort_click: null
+sort_text: null
+
+selectors:
+  # 每个字段都可以给「一个字符串」或「一组字符串」；
+  # 给一组时按顺序尝试，取第一个能取到内容的（平台改版时在 alt 里补新的，不用改代码）
+  item_list:                     # 商品卡片的根节点
+    - "div.product-card"
+  title:                         # 商品标题（文本）
+    - ".card-title"
+  price:                         # 价格（文本，会从里面抠数字）
+    - ".card-price"
+  sales:                         # 销量文案（如 "1万+人付款"）
+    - ".card-sales"
+  shop:                          # 店铺名，或店铺链接所在的 <a>
+    - ".card-shop"
+  link:                          # 商品链接所在的 <a>（没有就留 null，用 item_url_template 合成）
+    - "a.product-link"
+  ad_flag:                       # 广告标记（命中即判为广告，不占名次）
+    - ".card-sponsor"
+  sign_block:                    # 登录墙 / 验证页的特征节点：命中即暂停整批等人处理
+    - "#login-dialog"
+
+# 主选择器取不到时的备选。用法同 selectors，通常留空，平台改版时再补。
+selectors_alt:
+  item_list: []
+  title: []
+  price: []
+  shop: []
+  sales: []
+  link: []
+  ad_flag: []
+
+# 标题优先从属性取（文本可能被省略号截断）
+title_attr: "title"
+
+# 店铺名的兜底：卡片里第一个「以这些词结尾」的叶子文本
+# 例：写 "旗舰店|专营店|店$" 就能从一堆文本里认出店名
+shop_leaf_regex: null
+
+# 销量文案的兜底：卡片里第一个「含这些字样」的叶子文本
+sales_leaf_regex: null
+
+# 广告兜底：卡片里存在「文字正好等于其中之一」的元素，就判为广告
+ad_text:
+  - "广告"
+  - "推广"
+
+item_id:
+  # 商品 id 怎么拿：source=url 从链接正则抠；source=attribute 直接读属性
+  source: url
+  attr: null                     # source=attribute 时填属性名，如 "data-id"
+  regex: "item/(\\d+)"           # source=url 时从链接里抠 id 的正则（第一组）
+  # 拿不到 id 时的兜底：fingerprint = 用「店铺名+标题」算稳定指纹
+  fallback: null
+
+# 商品链接模板：链接是前端拼的、页面里没有时用它合成。{item_id} 会被替换
+item_url_template: null
+
+shop_id:
+  source: url                    # url = 从店铺链接抠；attribute 同理
+  attr: null
+  regex: null                    # 例："shop/(\\d+)"
+
+scroll: 2                        # 打开页面后向下滚几次，触发懒加载

@@ -1,0 +1,25 @@
+# 运行时产物：抓下来的数据、数据库、日志，一律不进 git
+data/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# 环境与缓存
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 扩展打包产物
+extension/*.zip
+extension/*.crx
+extension/*.pem
+
+# 打包/分发产物
+dist/
+
+# 临时目录（pip 等工具可能落在 cwd）
+tmp*/
+.claude/
+.DS_Store

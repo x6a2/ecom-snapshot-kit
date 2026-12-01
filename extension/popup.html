@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>检索页快照采集器</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      width: 380px;
+      margin: 0;
+      padding: 12px;
+      font: 13px/1.5 "Microsoft YaHei", system-ui, sans-serif;
+      color: #1f2328;
+      background: #f6f7f9;
+    }
+    h1 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #c9ced6; }
+    .dot.ok { background: #2da44e; }
+    .dot.bad { background: #cf222e; }
+    .card { background: #fff; border: 1px solid #e3e6ea; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+    label.chk { display: inline-flex; align-items: center; gap: 5px; margin-right: 12px; }
+    textarea {
+      width: 100%; height: 84px; resize: vertical; padding: 6px;
+      border: 1px solid #d7dbe0; border-radius: 6px; font: inherit;
+    }
+    .hint { color: #6b7480; font-size: 12px; margin-top: 4px; }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
+    button {
+      flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #d7dbe0;
+      background: #fff; font: inherit; cursor: pointer;
+    }
+    button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+    button:disabled { opacity: .45; cursor: default; }
+    .progress { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+    .log { max-height: 132px; overflow: auto; font-size: 12px; }
+    .log div { padding: 2px 0; border-bottom: 1px dashed #eef0f3; }
+    .log .error { color: #cf222e; }
+    .log .warn { color: #9a6700; }
+    .log time { color: #8b949e; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <h1><span id="dot" class="dot"></span> 检索页快照采集器</h1>
+
+  <div class="card">
+    <div id="platforms" class="hint">正在读取平台配置…</div>
+  </div>
+
+  <div class="card">
+    <textarea id="keywords" placeholder="一行一个关键词，例如：&#10;示例关键词一&#10;示例关键词二"></textarea>
+    <div class="hint">每平台最多 20 个词；词与词之间串行跑，页面间隔 3–8 秒。</div>
+    <div class="row">
+      <button id="start" class="primary">开始抓取</button>
+      <button id="pause">暂停</button>
+      <button id="resume">继续</button>
+      <button id="stop">停止</button>
+    </div>
+    <div class="row">
+      <button id="capture">只读当前标签页</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="progress">
+      <span id="progress">未开始</span>
+      <span id="stats"></span>
+    </div>
+    <div id="reason" class="hint"></div>
+  </div>
+
+  <div class="card">
+    <div id="log" class="log"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

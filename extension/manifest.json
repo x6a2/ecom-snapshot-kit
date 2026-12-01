@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "检索页快照采集器",
+  "version": "0.1.0",
+  "description": "在自己已登录的浏览器里，读取按销量排序的搜索结果页，发给本地服务入库。只读页面，不自动登录、不处理验证码。",
+  "permissions": ["tabs", "scripting", "storage", "alarms"],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "检索页快照采集器"
+  }
+}
