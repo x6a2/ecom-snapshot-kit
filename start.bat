@@ -1,5 +1,6 @@
 @echo off
 setlocal
+chcp 936 >nul
 cd /d "%~dp0"
 
 set "PY=.venv\Scripts\python.exe"
@@ -9,26 +10,19 @@ rem ---------- 0. 已经在跑就直接打开页面 ----------
 if not exist "%PY%" goto :bootstrap
 "%PY%" -c "import urllib.request;urllib.request.urlopen('%URL%/api/health',timeout=2)" >nul 2>nul
 if not errorlevel 1 goto :already
+echo.
+echo   [提示] 服务已经在运行: %URL%
+echo.
+echo   这次不需要再启动, 页面已经帮你打开了.
+echo   如果浏览器没弹出来, 把上面这个地址复制到浏览器里即可.
+echo.
+echo   想停止服务: 关掉那个一直在滚日志的黑窗口, 或者用任务管理器结束 python.
+echo.
+if not defined PM_NO_BROWSER start "" "%URL%"
+ping -n 10 127.0.0.1 >nul
+goto :eof
 
-rem ---------- 1. 首次运行: 准备环境 ----------
-:bootstrap
-if not exist "%PY%" goto :makevenv
-echo [1/3] 环境已就绪
-goto :run
-
-:makevenv
-echo [1/3] 首次运行: 创建虚拟环境, 约 10 秒...
-where py >nul 2>nul
-if errorlevel 1 goto :plainvenv
-py -3.12 -m venv .venv 2>nul
-if not exist "%PY%" py -3 -m venv .venv
-goto :checkvenv
-
-:plainvenv
-python -m venv .venv
-
-:checkvenv
-if not exist "%PY%" goto :err_python
+:err_python
 echo [2/3] 安装依赖, 第一次要几十秒...
 "%PY%" -m pip install --no-cache-dir -r requirements.txt
 if errorlevel 1 goto :err_pip
